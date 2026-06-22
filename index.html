@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Basketball Darts</title>
+  <title>Basketball Darts – NBA Edition</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -172,7 +172,7 @@
       border-radius: 10px;
       border: 1px solid #4b5563;
       padding: 15px;
-      max-width: 500px;
+      max-width: 520px;
       width: 95%;
       max-height: 80vh;
       overflow-y: auto;
@@ -189,6 +189,10 @@
     .leaderboard-row.me {
       background: #022c22;
     }
+    .star {
+      color: #facc15;
+      margin-left: 4px;
+    }
     @media (max-width: 900px) {
       main {
         grid-template-columns: 1fr;
@@ -198,7 +202,7 @@
 </head>
 <body>
 <header>
-  <h1>Basketball Darts</h1>
+  <h1>Basketball Darts – NBA Edition</h1>
   <div class="flex" style="gap:8px;">
     <button id="leaderboardBtn" class="btn secondary small">Leaderboard</button>
     <button id="newGameBtn" class="btn danger small">New Game</button>
@@ -214,15 +218,18 @@
       <button id="addPlayerInputBtn" class="btn secondary small">Add Player</button>
       <button id="startGameBtn" class="btn small">Start Game</button>
     </div>
-    <p class="small mt-5">Tip: Enter 2+ players, then press <strong>Start Game</strong>.</p>
+    <p class="small mt-5">
+      Enter 2+ players, then press <strong>Start Game</strong>. Game: 4 quarters, 6 possessions per quarter, 3 shots per possession.
+    </p>
 
     <hr class="mt-10" style="border-color:#374151;">
 
     <div id="gameArea" style="display:none;">
       <div class="flex-between mt-5">
         <div class="flex" style="gap:6px;">
-          <span class="tag">Round: <span id="roundDisplay">1</span></span>
-          <span class="tag">Dart: <span id="dartDisplay">1</span> / 3</span>
+          <span class="tag">Q: <span id="quarterDisplay">1</span></span>
+          <span class="tag">Possession: <span id="possessionDisplay">1</span> / 6</span>
+          <span class="tag">Shot: <span id="shotDisplay">1</span> / 3</span>
         </div>
         <div class="flex" style="gap:6px;">
           <span>Current player:</span>
@@ -232,8 +239,8 @@
 
       <div class="mt-10">
         <div class="flex-between">
-          <span class="small">1–20 + Bull</span>
-          <span class="small">Select target, then multiplier.</span>
+          <span class="small">Targets: 1–20 + Bull</span>
+          <span class="small">Scoring: Single=2, Double=3, Triple=4, Bull=5, Miss=0</span>
         </div>
         <div class="grid-targets" id="targetButtons"></div>
         <div class="grid-mults mt-5">
@@ -256,7 +263,7 @@
             <thead>
               <tr>
                 <th>Player</th>
-                <th>Score</th>
+                <th>Total Points</th>
               </tr>
             </thead>
             <tbody id="scoreboardBody"></tbody>
@@ -307,6 +314,30 @@
   </div>
 </div>
 
+<!-- Quarter break modal -->
+<div id="quarterModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="flex-between">
+      <h2 id="quarterModalTitle">End of Q1</h2>
+      <button class="btn secondary small" id="closeQuarterBtn">Continue</button>
+    </div>
+    <p class="small mt-5">
+      Running totals after this quarter. ⭐ marks Quarter MVP(s).
+    </p>
+    <div class="mt-5 scroll">
+      <table class="scoreboard-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Total Points</th>
+          </tr>
+        </thead>
+        <tbody id="quarterScoreboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- Final scoreboard modal -->
 <div id="finalModal" class="modal-backdrop">
   <div class="modal">
@@ -322,7 +353,7 @@
         <thead>
           <tr>
             <th>Player</th>
-            <th>Score</th>
+            <th>Total Points</th>
           </tr>
         </thead>
         <tbody id="finalScoreboardBody"></tbody>
@@ -345,21 +376,31 @@
   // --- State ---
   let players = []; // { name, score }
   let currentPlayerIndex = 0;
-  let roundNumber = 1;
-  let dartNumber = 1; // 1-3
-  let selectedTarget = null; // { label, value }
-  let historyStack = []; // for undo: { playerIndex, points, round, dart, description }
+
+  let quarterNumber = 1;     // 1–4
+  let possessionNumber = 1;  // 1–6 per quarter
+  let shotNumber = 1;        // 1–3 per possession
+
+  let selectedTarget = null; // { label, isBull }
+  let historyStack = [];     // undo stack
+
   let leaderboard = {}; // name -> { wins, losses, elo }
-  let games = []; // { date, scores: [{name, score}], winnerNames: [] }
+  let games = [];       // { date, scores: [{name, score}], winners: [] }
+
+  // quarterStats[quarter][playerIndex] = { points, possessionScores[1..6] }
+  let quarterStats = [];
 
   // --- DOM elements ---
   const playerInputsDiv = document.getElementById('playerInputs');
   const addPlayerInputBtn = document.getElementById('addPlayerInputBtn');
   const startGameBtn = document.getElementById('startGameBtn');
   const gameArea = document.getElementById('gameArea');
-  const roundDisplay = document.getElementById('roundDisplay');
-  const dartDisplay = document.getElementById('dartDisplay');
+
+  const quarterDisplay = document.getElementById('quarterDisplay');
+  const possessionDisplay = document.getElementById('possessionDisplay');
+  const shotDisplay = document.getElementById('shotDisplay');
   const currentPlayerNameSpan = document.getElementById('currentPlayerName');
+
   const targetButtonsDiv = document.getElementById('targetButtons');
   const scoreboardBody = document.getElementById('scoreboardBody');
   const lastActionText = document.getElementById('lastActionText');
@@ -375,13 +416,18 @@
   const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
   const leaderboardBody = document.getElementById('leaderboardBody');
 
+  const quarterModal = document.getElementById('quarterModal');
+  const quarterModalTitle = document.getElementById('quarterModalTitle');
+  const quarterScoreboardBody = document.getElementById('quarterScoreboardBody');
+  const closeQuarterBtn = document.getElementById('closeQuarterBtn');
+
   const finalModal = document.getElementById('finalModal');
   const finalScoreboardBody = document.getElementById('finalScoreboardBody');
   const finalGameDateText = document.getElementById('finalGameDateText');
   const cancelFinalBtn = document.getElementById('cancelFinalBtn');
   const confirmFinalBtn = document.getElementById('confirmFinalBtn');
 
-  // --- Utility: local storage ---
+  // --- Local storage ---
   function loadFromLocalStorage() {
     try {
       const storedPlayers = JSON.parse(localStorage.getItem(LS_PLAYERS_KEY) || '{}');
@@ -431,13 +477,29 @@
   function resetGameState() {
     players = [];
     currentPlayerIndex = 0;
-    roundNumber = 1;
-    dartNumber = 1;
+    quarterNumber = 1;
+    possessionNumber = 1;
+    shotNumber = 1;
     selectedTarget = null;
     historyStack = [];
-    roundDisplay.textContent = roundNumber;
-    dartDisplay.textContent = dartNumber;
+    quarterStats = [];
+    quarterDisplay.textContent = quarterNumber;
+    possessionDisplay.textContent = possessionNumber;
+    shotDisplay.textContent = shotNumber;
     lastActionText.textContent = '';
+  }
+
+  function initQuarterStats() {
+    quarterStats = [];
+    for (let q = 1; q <= 4; q++) {
+      quarterStats[q] = [];
+      for (let i = 0; i < players.length; i++) {
+        quarterStats[q][i] = {
+          points: 0,
+          possessionScores: Array(7).fill(0) // 1..6
+        };
+      }
+    }
   }
 
   function startGame() {
@@ -448,6 +510,7 @@
     }
     resetGameState();
     players = names.map(name => ({ name, score: 0 }));
+    initQuarterStats();
     currentPlayerIndex = 0;
     updateScoreboard();
     updateCurrentPlayerDisplay();
@@ -460,8 +523,9 @@
     } else {
       currentPlayerNameSpan.textContent = players[currentPlayerIndex].name;
     }
-    roundDisplay.textContent = roundNumber;
-    dartDisplay.textContent = dartNumber;
+    quarterDisplay.textContent = quarterNumber;
+    possessionDisplay.textContent = possessionNumber;
+    shotDisplay.textContent = shotNumber;
   }
 
   function updateScoreboard() {
@@ -486,81 +550,193 @@
       btn.className = 'btn secondary small';
       btn.textContent = i;
       btn.dataset.value = i;
-      btn.onclick = () => selectTarget(i, i.toString());
+      btn.onclick = () => selectTarget(i.toString(), false);
       targetButtonsDiv.appendChild(btn);
     }
     const bullBtn = document.createElement('button');
     bullBtn.className = 'btn secondary small';
     bullBtn.textContent = 'Bull';
-    bullBtn.dataset.value = 25; // treat bull as 25
-    bullBtn.onclick = () => selectTarget(25, 'Bull');
+    bullBtn.dataset.value = 'bull';
+    bullBtn.onclick = () => selectTarget('Bull', true);
     targetButtonsDiv.appendChild(bullBtn);
   }
 
-  function selectTarget(value, label) {
-    selectedTarget = { value, label };
+  function selectTarget(label, isBull) {
+    selectedTarget = { label, isBull };
     lastActionText.textContent = `Selected target: ${label}. Now choose Single/Double/Triple or Miss.`;
+  }
+
+  // --- Scoring (NBA-style) ---
+  function getPointsForShot(multiplier, isBull) {
+    if (isBull) {
+      return 5; // Bull always 5
+    }
+    if (multiplier === 1) return 2;
+    if (multiplier === 2) return 3;
+    if (multiplier === 3) return 4;
+    return 0;
   }
 
   function applyThrow(multiplier) {
     if (multiplier === 0) {
-      // Miss
       recordThrow(0, 'Miss');
-      advanceDart();
+      advanceShot();
       return;
     }
     if (!selectedTarget) {
       alert('Select a target (1–20 or Bull) first.');
       return;
     }
-    const points = selectedTarget.value * multiplier;
-    const desc = `${selectedTarget.label} x${multiplier} = ${points}`;
+    const isBull = selectedTarget.isBull;
+    const points = getPointsForShot(multiplier, isBull);
+    const desc = isBull
+      ? `Bull = ${points}`
+      : `${selectedTarget.label} – ${multiplier === 1 ? 'Single' : multiplier === 2 ? 'Double' : 'Triple'} = ${points}`;
+
     players[currentPlayerIndex].score += points;
+
+    // Update quarter stats
+    const qStats = quarterStats[quarterNumber][currentPlayerIndex];
+    qStats.points += points;
+    qStats.possessionScores[possessionNumber] += points;
+
     recordThrow(points, desc);
     updateScoreboard();
     selectedTarget = null;
-    advanceDart();
+    advanceShot();
   }
 
   function recordThrow(points, description) {
     historyStack.push({
       playerIndex: currentPlayerIndex,
       points,
-      round: roundNumber,
-      dart: dartNumber,
+      quarter: quarterNumber,
+      possession: possessionNumber,
+      shot: shotNumber,
       description
     });
     lastActionText.textContent = `Last: ${players[currentPlayerIndex].name} – ${description}`;
   }
 
-  function advanceDart() {
-    if (dartNumber < 3) {
-      dartNumber++;
+  // --- Turn flow: shot → player → possession → quarter ---
+  function advanceShot() {
+    if (shotNumber < 3) {
+      shotNumber++;
     } else {
-      dartNumber = 1;
+      // End of this player's possession
+      shotNumber = 1;
       currentPlayerIndex++;
       if (currentPlayerIndex >= players.length) {
+        // All players finished this possession
         currentPlayerIndex = 0;
-        roundNumber++;
+        possessionNumber++;
+        if (possessionNumber > 6) {
+          // End of quarter
+          handleEndOfQuarter();
+          return;
+        }
       }
     }
     updateCurrentPlayerDisplay();
   }
 
+  function handleEndOfQuarter() {
+    // Show quarter break modal for this quarter
+    const endedQuarter = quarterNumber;
+    renderQuarterModal(endedQuarter);
+
+    // Prepare next quarter or end game
+    if (quarterNumber < 4) {
+      quarterNumber++;
+      possessionNumber = 1;
+      shotNumber = 1;
+      currentPlayerIndex = 0;
+      updateCurrentPlayerDisplay();
+      quarterModal.style.display = 'flex';
+    } else {
+      // End of Q4 – game naturally finished
+      updateCurrentPlayerDisplay();
+      openFinalModal();
+    }
+  }
+
+  // --- Undo ---
   function undoLast() {
     const last = historyStack.pop();
     if (!last) {
       lastActionText.textContent = 'Nothing to undo.';
       return;
     }
-    // Restore state
+    // Restore scores
     players[last.playerIndex].score -= last.points;
-    roundNumber = last.round;
-    dartNumber = last.dart;
+
+    // Restore quarter stats
+    const qStats = quarterStats[last.quarter][last.playerIndex];
+    qStats.points -= last.points;
+    qStats.possessionScores[last.possession] -= last.points;
+
+    // Restore indices
+    quarterNumber = last.quarter;
+    possessionNumber = last.possession;
+    shotNumber = last.shot;
     currentPlayerIndex = last.playerIndex;
+
     updateScoreboard();
     updateCurrentPlayerDisplay();
     lastActionText.textContent = `Undid: ${players[last.playerIndex].name} – ${last.description}`;
+  }
+
+  // --- Quarter MVP + modal ---
+  function computeQuarterMVPs(q) {
+    const stats = quarterStats[q];
+    if (!stats) return [];
+
+    let bestScore = -Infinity;
+    const mvpScores = [];
+
+    for (let i = 0; i < players.length; i++) {
+      const s = stats[i];
+      const quarterPoints = s.points;
+      const bestPossession = Math.max(...s.possessionScores.slice(1)); // 1..6
+      const mvpScore = quarterPoints * 0.7 + bestPossession * 0.3;
+      mvpScores[i] = mvpScore;
+      if (mvpScore > bestScore) bestScore = mvpScore;
+    }
+
+    const mvps = [];
+    for (let i = 0; i < players.length; i++) {
+      if (mvpScores[i] === bestScore && bestScore > -Infinity) {
+        mvps.push(i);
+      }
+    }
+    return mvps;
+  }
+
+  function renderQuarterModal(q) {
+    quarterModalTitle.textContent = `End of Q${q}`;
+    quarterScoreboardBody.innerHTML = '';
+
+    const mvpIndices = computeQuarterMVPs(q);
+
+    players.forEach((p, idx) => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      const tdScore = document.createElement('td');
+
+      tdName.textContent = p.name;
+      tdScore.textContent = p.score;
+
+      if (mvpIndices.includes(idx)) {
+        const starSpan = document.createElement('span');
+        starSpan.textContent = '⭐';
+        starSpan.className = 'star';
+        tdName.appendChild(starSpan);
+      }
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdScore);
+      quarterScoreboardBody.appendChild(tr);
+    });
   }
 
   // --- Final scoreboard modal ---
@@ -598,7 +774,6 @@
   }
 
   function updateEloForGame(winnerNames, allPlayers) {
-    // Simple Elo: winner vs each non-winner, K=32
     const K = 32;
     const losers = allPlayers.filter(p => !winnerNames.includes(p.name));
     winnerNames.forEach(wName => ensurePlayerInLeaderboard(wName));
@@ -615,7 +790,6 @@
       });
     });
 
-    // Wins/losses
     winnerNames.forEach(wName => {
       leaderboard[wName].wins += 1;
     });
@@ -626,7 +800,6 @@
 
   function saveGameFromFinal() {
     if (players.length === 0) return;
-    // Determine winner(s) by highest score
     let maxScore = Math.max(...players.map(p => p.score));
     const winnerNames = players.filter(p => p.score === maxScore).map(p => p.name);
 
@@ -752,6 +925,13 @@
     if (e.target === leaderboardModal) closeLeaderboard();
   });
 
+  closeQuarterBtn.addEventListener('click', () => {
+    quarterModal.style.display = 'none';
+  });
+  quarterModal.addEventListener('click', (e) => {
+    if (e.target === quarterModal) quarterModal.style.display = 'none';
+  });
+
   cancelFinalBtn.addEventListener('click', closeFinalModal);
   confirmFinalBtn.addEventListener('click', saveGameFromFinal);
   finalModal.addEventListener('click', (e) => {
@@ -763,10 +943,8 @@
     loadFromLocalStorage();
     renderGamesList();
     buildTargetButtons();
-    // Start with two player inputs
     addPlayerInput();
     addPlayerInput();
-    // Default date = today
     const today = new Date().toISOString().slice(0, 10);
     gameDateInput.value = today;
   }
