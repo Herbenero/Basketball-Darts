@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Basketball Darts</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #1f2937;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f9fafb;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    main {
+      padding: 15px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 15px;
+    }
+    section {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 16px;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    input, button, select {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .player-input-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .player-input-row input {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+    }
+    .btn {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      color: #f9fafb;
+      transition: background 0.15s;
+    }
+    .btn.secondary {
+      background: #4b5563;
+    }
+    .btn.danger {
+      background: #b91c1c;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+    .btn.secondary:hover:not(:disabled) {
+      background: #374151;
+    }
+    .btn.danger:hover:not(:disabled) {
+      background: #991b1b;
+    }
+    .small {
+      font-size: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #374151;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #020617;
+    }
+    .scoreboard-table th, .scoreboard-table td {
+      text-align: center;
+    }
+    .flex {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mt-5 { margin-top: 5px; }
+    .mt-10 { margin-top: 10px; }
+    .mb-5 { margin-bottom: 5px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #1f2937;
+      font-size: 11px;
+    }
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #111827;
+      border: 1px solid #374151;
+      font-size: 11px;
+    }
+    .grid-targets {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .grid-mults {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .badge-current {
+      background: #22c55e;
+      color: #022c22;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .scroll {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal {
+      background: #020617;
+      border-radius: 10px;
+      border: 1px solid #4b5563;
+      padding: 15px;
+      max-width: 500px;
+      width: 95%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .calendar-list {
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+    .calendar-item {
+      border-bottom: 1px solid #374151;
+      padding: 4px 0;
+    }
+    .leaderboard-row.me {
+      background: #022c22;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Basketball Darts</h1>
+  <div class="flex" style="gap:8px;">
+    <button id="leaderboardBtn" class="btn secondary small">Leaderboard</button>
+    <button id="newGameBtn" class="btn danger small">New Game</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Game setup + controls + scoreboard -->
+  <section>
+    <h2>Game setup</h2>
+    <div id="playerInputs"></div>
+    <div class="flex mt-5">
+      <button id="addPlayerInputBtn" class="btn secondary small">Add Player</button>
+      <button id="startGameBtn" class="btn small">Start Game</button>
+    </div>
+    <p class="small mt-5">Tip: Enter 2+ players, then press <strong>Start Game</strong>.</p>
+
+    <hr class="mt-10" style="border-color:#374151;">
+
+    <div id="gameArea" style="display:none;">
+      <div class="flex-between mt-5">
+        <div class="flex" style="gap:6px;">
+          <span class="tag">Round: <span id="roundDisplay">1</span></span>
+          <span class="tag">Dart: <span id="dartDisplay">1</span> / 3</span>
+        </div>
+        <div class="flex" style="gap:6px;">
+          <span>Current player:</span>
+          <span id="currentPlayerName" class="badge-current"></span>
+        </div>
+      </div>
+
+      <div class="mt-10">
+        <div class="flex-between">
+          <span class="small">1–20 + Bull</span>
+          <span class="small">Select target, then multiplier.</span>
+        </div>
+        <div class="grid-targets" id="targetButtons"></div>
+        <div class="grid-mults mt-5">
+          <button class="btn secondary small" data-mult="1">Single</button>
+          <button class="btn secondary small" data-mult="2">Double</button>
+          <button class="btn secondary small" data-mult="3">Triple</button>
+          <button class="btn secondary small" id="missBtn">Miss</button>
+        </div>
+        <div class="flex mt-5">
+          <button id="undoBtn" class="btn secondary small">Undo</button>
+          <button id="finishGameBtn" class="btn small">Finish Game</button>
+        </div>
+        <p class="small mt-5" id="lastActionText"></p>
+      </div>
+
+      <div class="mt-10">
+        <h2>Scoreboard</h2>
+        <div class="scroll">
+          <table class="scoreboard-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Score</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right: Calendar + previous games -->
+  <section>
+    <h2>Game calendar & history</h2>
+    <label class="small" for="gameDate">Game date</label>
+    <input type="date" id="gameDate" style="margin-top:3px; padding:4px 6px; border-radius:4px; border:1px solid #4b5563; background:#020617; color:#e5e7eb; width:100%;">
+
+    <p class="small mt-5">
+      The selected date will be saved with the game when you confirm the final scoreboard.
+    </p>
+
+    <h3 class="mt-10" style="font-size:14px; border-bottom:1px solid #374151; padding-bottom:3px;">Previous games</h3>
+    <div id="gamesList" class="calendar-list small"></div>
+  </section>
+</main>
+
+<!-- Leaderboard modal -->
+<div id="leaderboardModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="flex-between">
+      <h2>Leaderboard</h2>
+      <button class="btn secondary small" id="closeLeaderboardBtn">Close</button>
+    </div>
+    <p class="small mt-5">Ranked by Elo rating. Stored locally in your browser.</p>
+    <div class="scroll mt-5">
+      <table class="scoreboard-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th>Elo</th>
+            <th>W</th>
+            <th>L</th>
+            <th>Win %</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Final scoreboard modal -->
+<div id="finalModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="flex-between">
+      <h2>Final scoreboard</h2>
+      <button class="btn secondary small" id="cancelFinalBtn">Back</button>
+    </div>
+    <p class="small mt-5">
+      Review scores before submitting. When you confirm, the game will be saved and the leaderboard updated.
+    </p>
+    <div class="mt-5 scroll">
+      <table class="scoreboard-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="finalScoreboardBody"></tbody>
+      </table>
+    </div>
+    <div class="mt-10 flex-between">
+      <div class="small">
+        <span>Date: </span><span id="finalGameDateText"></span>
+      </div>
+      <button class="btn" id="confirmFinalBtn">Confirm & Save Game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Local storage keys ---
+  const LS_PLAYERS_KEY = 'basketballDartsPlayers';
+  const LS_GAMES_KEY = 'basketballDartsGames';
+
+  // --- State ---
+  let players = []; // { name, score }
+  let currentPlayerIndex = 0;
+  let roundNumber = 1;
+  let dartNumber = 1; // 1-3
+  let selectedTarget = null; // { label, value }
+  let historyStack = []; // for undo: { playerIndex, points, round, dart, description }
+  let leaderboard = {}; // name -> { wins, losses, elo }
+  let games = []; // { date, scores: [{name, score}], winnerNames: [] }
+
+  // --- DOM elements ---
+  const playerInputsDiv = document.getElementById('playerInputs');
+  const addPlayerInputBtn = document.getElementById('addPlayerInputBtn');
+  const startGameBtn = document.getElementById('startGameBtn');
+  const gameArea = document.getElementById('gameArea');
+  const roundDisplay = document.getElementById('roundDisplay');
+  const dartDisplay = document.getElementById('dartDisplay');
+  const currentPlayerNameSpan = document.getElementById('currentPlayerName');
+  const targetButtonsDiv = document.getElementById('targetButtons');
+  const scoreboardBody = document.getElementById('scoreboardBody');
+  const lastActionText = document.getElementById('lastActionText');
+  const undoBtn = document.getElementById('undoBtn');
+  const missBtn = document.getElementById('missBtn');
+  const finishGameBtn = document.getElementById('finishGameBtn');
+  const newGameBtn = document.getElementById('newGameBtn');
+  const gameDateInput = document.getElementById('gameDate');
+  const gamesListDiv = document.getElementById('gamesList');
+
+  const leaderboardBtn = document.getElementById('leaderboardBtn');
+  const leaderboardModal = document.getElementById('leaderboardModal');
+  const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
+  const leaderboardBody = document.getElementById('leaderboardBody');
+
+  const finalModal = document.getElementById('finalModal');
+  const finalScoreboardBody = document.getElementById('finalScoreboardBody');
+  const finalGameDateText = document.getElementById('finalGameDateText');
+  const cancelFinalBtn = document.getElementById('cancelFinalBtn');
+  const confirmFinalBtn = document.getElementById('confirmFinalBtn');
+
+  // --- Utility: local storage ---
+  function loadFromLocalStorage() {
+    try {
+      const storedPlayers = JSON.parse(localStorage.getItem(LS_PLAYERS_KEY) || '{}');
+      const storedGames = JSON.parse(localStorage.getItem(LS_GAMES_KEY) || '[]');
+      leaderboard = storedPlayers;
+      games = storedGames;
+    } catch (e) {
+      leaderboard = {};
+      games = [];
+    }
+  }
+
+  function saveToLocalStorage() {
+    localStorage.setItem(LS_PLAYERS_KEY, JSON.stringify(leaderboard));
+    localStorage.setItem(LS_GAMES_KEY, JSON.stringify(games));
+  }
+
+  // --- Player inputs UI ---
+  function addPlayerInput(value = '') {
+    const row = document.createElement('div');
+    row.className = 'player-input-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Player name';
+    input.value = value;
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'btn secondary small';
+    removeBtn.textContent = 'X';
+    removeBtn.title = 'Remove player';
+    removeBtn.onclick = () => row.remove();
+    row.appendChild(input);
+    row.appendChild(removeBtn);
+    playerInputsDiv.appendChild(row);
+  }
+
+  function getPlayerNamesFromInputs() {
+    const inputs = playerInputsDiv.querySelectorAll('input');
+    const names = [];
+    inputs.forEach(inp => {
+      const name = inp.value.trim();
+      if (name) names.push(name);
+    });
+    return names;
+  }
+
+  // --- Game setup ---
+  function resetGameState() {
+    players = [];
+    currentPlayerIndex = 0;
+    roundNumber = 1;
+    dartNumber = 1;
+    selectedTarget = null;
+    historyStack = [];
+    roundDisplay.textContent = roundNumber;
+    dartDisplay.textContent = dartNumber;
+    lastActionText.textContent = '';
+  }
+
+  function startGame() {
+    const names = getPlayerNamesFromInputs();
+    if (names.length < 2) {
+      alert('Enter at least two player names.');
+      return;
+    }
+    resetGameState();
+    players = names.map(name => ({ name, score: 0 }));
+    currentPlayerIndex = 0;
+    updateScoreboard();
+    updateCurrentPlayerDisplay();
+    gameArea.style.display = 'block';
+  }
+
+  function updateCurrentPlayerDisplay() {
+    if (players.length === 0) {
+      currentPlayerNameSpan.textContent = '-';
+    } else {
+      currentPlayerNameSpan.textContent = players[currentPlayerIndex].name;
+    }
+    roundDisplay.textContent = roundNumber;
+    dartDisplay.textContent = dartNumber;
+  }
+
+  function updateScoreboard() {
+    scoreboardBody.innerHTML = '';
+    players.forEach(p => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      const tdScore = document.createElement('td');
+      tdName.textContent = p.name;
+      tdScore.textContent = p.score;
+      tr.appendChild(tdName);
+      tr.appendChild(tdScore);
+      scoreboardBody.appendChild(tr);
+    });
+  }
+
+  // --- Targets + multipliers ---
+  function buildTargetButtons() {
+    targetButtonsDiv.innerHTML = '';
+    for (let i = 1; i <= 20; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'btn secondary small';
+      btn.textContent = i;
+      btn.dataset.value = i;
+      btn.onclick = () => selectTarget(i, i.toString());
+      targetButtonsDiv.appendChild(btn);
+    }
+    const bullBtn = document.createElement('button');
+    bullBtn.className = 'btn secondary small';
+    bullBtn.textContent = 'Bull';
+    bullBtn.dataset.value = 25; // treat bull as 25
+    bullBtn.onclick = () => selectTarget(25, 'Bull');
+    targetButtonsDiv.appendChild(bullBtn);
+  }
+
+  function selectTarget(value, label) {
+    selectedTarget = { value, label };
+    lastActionText.textContent = `Selected target: ${label}. Now choose Single/Double/Triple or Miss.`;
+  }
+
+  function applyThrow(multiplier) {
+    if (multiplier === 0) {
+      // Miss
+      recordThrow(0, 'Miss');
+      advanceDart();
+      return;
+    }
+    if (!selectedTarget) {
+      alert('Select a target (1–20 or Bull) first.');
+      return;
+    }
+    const points = selectedTarget.value * multiplier;
+    const desc = `${selectedTarget.label} x${multiplier} = ${points}`;
+    players[currentPlayerIndex].score += points;
+    recordThrow(points, desc);
+    updateScoreboard();
+    selectedTarget = null;
+    advanceDart();
+  }
+
+  function recordThrow(points, description) {
+    historyStack.push({
+      playerIndex: currentPlayerIndex,
+      points,
+      round: roundNumber,
+      dart: dartNumber,
+      description
+    });
+    lastActionText.textContent = `Last: ${players[currentPlayerIndex].name} – ${description}`;
+  }
+
+  function advanceDart() {
+    if (dartNumber < 3) {
+      dartNumber++;
+    } else {
+      dartNumber = 1;
+      currentPlayerIndex++;
+      if (currentPlayerIndex >= players.length) {
+        currentPlayerIndex = 0;
+        roundNumber++;
+      }
+    }
+    updateCurrentPlayerDisplay();
+  }
+
+  function undoLast() {
+    const last = historyStack.pop();
+    if (!last) {
+      lastActionText.textContent = 'Nothing to undo.';
+      return;
+    }
+    // Restore state
+    players[last.playerIndex].score -= last.points;
+    roundNumber = last.round;
+    dartNumber = last.dart;
+    currentPlayerIndex = last.playerIndex;
+    updateScoreboard();
+    updateCurrentPlayerDisplay();
+    lastActionText.textContent = `Undid: ${players[last.playerIndex].name} – ${last.description}`;
+  }
+
+  // --- Final scoreboard modal ---
+  function openFinalModal() {
+    if (players.length === 0) return;
+    finalScoreboardBody.innerHTML = '';
+    players.forEach(p => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      const tdScore = document.createElement('td');
+      tdName.textContent = p.name;
+      tdScore.textContent = p.score;
+      tr.appendChild(tdName);
+      tr.appendChild(tdScore);
+      finalScoreboardBody.appendChild(tr);
+    });
+    const dateVal = gameDateInput.value || '(no date selected)';
+    finalGameDateText.textContent = dateVal;
+    finalModal.style.display = 'flex';
+  }
+
+  function closeFinalModal() {
+    finalModal.style.display = 'none';
+  }
+
+  // --- Elo + leaderboard ---
+  function ensurePlayerInLeaderboard(name) {
+    if (!leaderboard[name]) {
+      leaderboard[name] = {
+        wins: 0,
+        losses: 0,
+        elo: 1000
+      };
+    }
+  }
+
+  function updateEloForGame(winnerNames, allPlayers) {
+    // Simple Elo: winner vs each non-winner, K=32
+    const K = 32;
+    const losers = allPlayers.filter(p => !winnerNames.includes(p.name));
+    winnerNames.forEach(wName => ensurePlayerInLeaderboard(wName));
+    losers.forEach(l => ensurePlayerInLeaderboard(l.name));
+
+    winnerNames.forEach(wName => {
+      losers.forEach(l => {
+        const w = leaderboard[wName];
+        const lo = leaderboard[l.name];
+        const expectedW = 1 / (1 + Math.pow(10, (lo.elo - w.elo) / 400));
+        const expectedL = 1 / (1 + Math.pow(10, (w.elo - lo.elo) / 400));
+        w.elo = Math.round(w.elo + K * (1 - expectedW));
+        lo.elo = Math.round(lo.elo + K * (0 - expectedL));
+      });
+    });
+
+    // Wins/losses
+    winnerNames.forEach(wName => {
+      leaderboard[wName].wins += 1;
+    });
+    losers.forEach(l => {
+      leaderboard[l.name].losses += 1;
+    });
+  }
+
+  function saveGameFromFinal() {
+    if (players.length === 0) return;
+    // Determine winner(s) by highest score
+    let maxScore = Math.max(...players.map(p => p.score));
+    const winnerNames = players.filter(p => p.score === maxScore).map(p => p.name);
+
+    updateEloForGame(winnerNames, players);
+
+    const gameRecord = {
+      date: gameDateInput.value || null,
+      scores: players.map(p => ({ name: p.name, score: p.score })),
+      winners: winnerNames
+    };
+    games.push(gameRecord);
+    saveToLocalStorage();
+    renderGamesList();
+    closeFinalModal();
+    alert(`Game saved. Winner(s): ${winnerNames.join(', ')}`);
+  }
+
+  function renderLeaderboard() {
+    const entries = Object.entries(leaderboard).map(([name, data]) => {
+      const total = data.wins + data.losses;
+      const winPct = total > 0 ? (data.wins / total) * 100 : 0;
+      return {
+        name,
+        elo: data.elo,
+        wins: data.wins,
+        losses: data.losses,
+        winPct
+      };
+    });
+    entries.sort((a, b) => b.elo - a.elo);
+
+    leaderboardBody.innerHTML = '';
+    entries.forEach((e, idx) => {
+      const tr = document.createElement('tr');
+      tr.className = 'leaderboard-row';
+      const tdRank = document.createElement('td');
+      const tdName = document.createElement('td');
+      const tdElo = document.createElement('td');
+      const tdW = document.createElement('td');
+      const tdL = document.createElement('td');
+      const tdPct = document.createElement('td');
+      tdRank.textContent = idx + 1;
+      tdName.textContent = e.name;
+      tdElo.textContent = e.elo;
+      tdW.textContent = e.wins;
+      tdL.textContent = e.losses;
+      tdPct.textContent = e.winPct.toFixed(1) + '%';
+      tr.appendChild(tdRank);
+      tr.appendChild(tdName);
+      tr.appendChild(tdElo);
+      tr.appendChild(tdW);
+      tr.appendChild(tdL);
+      tr.appendChild(tdPct);
+      leaderboardBody.appendChild(tr);
+    });
+  }
+
+  function openLeaderboard() {
+    renderLeaderboard();
+    leaderboardModal.style.display = 'flex';
+  }
+
+  function closeLeaderboard() {
+    leaderboardModal.style.display = 'none';
+  }
+
+  // --- Games list / calendar ---
+  function renderGamesList() {
+    gamesListDiv.innerHTML = '';
+    if (games.length === 0) {
+      gamesListDiv.textContent = 'No games saved yet.';
+      return;
+    }
+    const sorted = [...games].sort((a, b) => {
+      const da = a.date || '';
+      const db = b.date || '';
+      return db.localeCompare(da);
+    });
+    sorted.forEach((g, idx) => {
+      const div = document.createElement('div');
+      div.className = 'calendar-item';
+      const dateText = g.date || '(no date)';
+      const winnersText = g.winners.join(', ');
+      const scoresText = g.scores.map(s => `${s.name} ${s.score}`).join(' | ');
+      div.innerHTML = `
+        <div><strong>${dateText}</strong> – Game #${idx + 1}</div>
+        <div>Winner(s): ${winnersText}</div>
+        <div class="small">${scoresText}</div>
+      `;
+      gamesListDiv.appendChild(div);
+    });
+  }
+
+  // --- New game (soft reset) ---
+  function newGame() {
+    if (!confirm('Start a new game? Current game progress will be cleared (leaderboard and history stay).')) {
+      return;
+    }
+    resetGameState();
+    updateScoreboard();
+    updateCurrentPlayerDisplay();
+    gameArea.style.display = 'none';
+  }
+
+  // --- Event listeners ---
+  addPlayerInputBtn.addEventListener('click', () => addPlayerInput());
+  startGameBtn.addEventListener('click', startGame);
+  undoBtn.addEventListener('click', undoLast);
+  missBtn.addEventListener('click', () => applyThrow(0));
+  finishGameBtn.addEventListener('click', openFinalModal);
+  newGameBtn.addEventListener('click', newGame);
+
+  document.querySelectorAll('[data-mult]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mult = parseInt(btn.dataset.mult, 10);
+      applyThrow(mult);
+    });
+  });
+
+  leaderboardBtn.addEventListener('click', openLeaderboard);
+  closeLeaderboardBtn.addEventListener('click', closeLeaderboard);
+  leaderboardModal.addEventListener('click', (e) => {
+    if (e.target === leaderboardModal) closeLeaderboard();
+  });
+
+  cancelFinalBtn.addEventListener('click', closeFinalModal);
+  confirmFinalBtn.addEventListener('click', saveGameFromFinal);
+  finalModal.addEventListener('click', (e) => {
+    if (e.target === finalModal) closeFinalModal();
+  });
+
+  // --- Init ---
+  function init() {
+    loadFromLocalStorage();
+    renderGamesList();
+    buildTargetButtons();
+    // Start with two player inputs
+    addPlayerInput();
+    addPlayerInput();
+    // Default date = today
+    const today = new Date().toISOString().slice(0, 10);
+    gameDateInput.value = today;
+  }
+
+  init();
+</script>
+</body>
+</html>
