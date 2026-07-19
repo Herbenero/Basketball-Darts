@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Basketball Darts – NBA Edition</title>
+  <title>Basketball Darts – HBA Edition</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -202,7 +202,7 @@
 </head>
 <body>
 <header>
-  <h1>Basketball Darts – NBA Edition</h1>
+  <h1>Hellcastle Basketball Darts – HBA Edition</h1>
   <div class="flex" style="gap:8px;">
     <button id="leaderboardBtn" class="btn secondary small">Leaderboard</button>
     <button id="newGameBtn" class="btn danger small">New Game</button>
@@ -239,14 +239,15 @@
 
       <div class="mt-10">
         <div class="flex-between">
-          <span class="small">Targets: 1–20 + Bull</span>
-          <span class="small">Scoring: Single=2, Double=3, Triple=4, Bull=5, Miss=0</span>
+          <span class="small">Scoring: Inner=2, Outer=3, Triple=4, Double=5, Bull=6, Miss=0</span>
         </div>
         <div class="grid-targets" id="targetButtons"></div>
         <div class="grid-mults mt-5">
-          <button class="btn secondary small" data-mult="1">Single</button>
+          <button class="btn secondary small" data-mult="1">Inner</button>
+          <button class="btn secondary small" data-mult="1">Outer</button>
           <button class="btn secondary small" data-mult="2">Double</button>
           <button class="btn secondary small" data-mult="3">Triple</button>
+          <button class="btn secondary small" data-mult="3">Bull</button>
           <button class="btn secondary small" id="missBtn">Miss</button>
         </div>
         <div class="flex mt-5">
