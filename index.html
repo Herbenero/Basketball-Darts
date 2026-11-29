@@ -158,6 +158,26 @@
       max-height: 220px;
       overflow-y: auto;
     }
+    .player-log-box {
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #020617;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .player-log-title {
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #9ca3af;
+    }
+    .player-log-entry {
+      border-bottom: 1px solid #1f2937;
+      padding: 3px 0;
+    }
+    .player-log-entry:last-child {
+      border-bottom: none;
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -201,756 +221,772 @@
   </style>
 </head>
 <body>
-<header>
-  <h1>Hellcastle Basketball Darts – HBA Edition</h1>
-  <div class="flex" style="gap:8px;">
-    <button id="leaderboardBtn" class="btn secondary small">Leaderboard</button>
-    <button id="newGameBtn" class="btn danger small">New Game</button>
-  </div>
-</header>
-
-<main>
-  <!-- Left: Game setup + controls + scoreboard -->
-  <section>
-    <h2>Game setup</h2>
-    <div id="playerInputs"></div>
-    <div class="flex mt-5">
-      <button id="addPlayerInputBtn" class="btn secondary small">Add Player</button>
-      <button id="startGameBtn" class="btn small">Start Game</button>
+  <header>
+    <h1>Hellcastle Basketball Darts – HBA Edition</h1>
+    <div class="flex" style="gap:8px;">
+      <button id="leaderboardBtn" class="btn secondary small">Leaderboard</button>
+      <button id="newGameBtn" class="btn danger small">New Game</button>
     </div>
-    <p class="small mt-5">
-      Enter 2+ players, then press <strong>Start Game</strong>. Game: 4 quarters, 6 possessions per quarter, 3 shots per possession.
-    </p>
+  </header>
 
-    <hr class="mt-10" style="border-color:#374151;">
+  <main>
+    <!-- Left: Game setup + controls + scoreboard -->
+    <section>
+      <h2>Game setup</h2>
+      <div id="playerInputs"></div>
+      <div class="flex mt-5">
+        <button id="addPlayerInputBtn" class="btn secondary small">Add Player</button>
+        <button id="startGameBtn" class="btn small">Start Game</button>
+      </div>
+      <p class="small mt-5">
+        Enter 2+ players, then press <strong>Start Game</strong>.
+        Game: 4 quarters, 6 possessions per quarter, 3 shots per possession.
+      </p>
 
-    <div id="gameArea" style="display:none;">
-      <div class="flex-between mt-5">
-        <div class="flex" style="gap:6px;">
-          <span class="tag">Q: <span id="quarterDisplay">1</span></span>
-          <span class="tag">Possession: <span id="possessionDisplay">1</span> / 6</span>
-          <span class="tag">Shot: <span id="shotDisplay">1</span> / 3</span>
+      <hr class="mt-10" style="border-color:#374151;">
+
+      <div id="gameArea" style="display:none;">
+        <div class="flex-between mt-5">
+          <div class="flex" style="gap:6px;">
+            <span class="tag">Q: <span id="quarterDisplay">1</span></span>
+            <span class="tag">Possession: <span id="possessionDisplay">1</span> / 6</span>
+            <span class="tag">Shot: <span id="shotDisplay">1</span> / 3</span>
+          </div>
+          <div class="flex" style="gap:6px;">
+            <span>Current player:</span>
+            <span id="currentPlayerName" class="badge-current"></span>
+          </div>
         </div>
-        <div class="flex" style="gap:6px;">
-          <span>Current player:</span>
-          <span id="currentPlayerName" class="badge-current"></span>
+
+        <!-- Player Log directly under Current Player -->
+        <div id="playerLogBox" class="player-log-box mt-5">
+          <div class="small player-log-title">Player Log</div>
+          <div id="playerLogList" class="small">No throws recorded yet.</div>
+        </div>
+
+        <div class="mt-10">
+          <div class="flex-between">
+            <span class="small">Scoring: Inner=2, Outer=3, Triple=4, Double=5, Bull=6, Miss=0</span>
+          </div>
+          <div class="grid-targets" id="targetButtons"></div>
+          <div class="grid-mults mt-5">
+            <button class="btn secondary small" data-mult="1">Inner</button>
+            <button class="btn secondary small" data-mult="1">Outer</button>
+            <button class="btn secondary small" data-mult="2">Double</button>
+            <button class="btn secondary small" data-mult="3">Triple</button>
+            <button class="btn secondary small" data-mult="3">Bull</button>
+            <button class="btn secondary small" id="missBtn">Miss</button>
+          </div>
+          <div class="flex mt-5">
+            <button id="undoBtn" class="btn secondary small">Undo</button>
+            <button id="finishGameBtn" class="btn small">Finish Game</button>
+          </div>
+          <p class="small mt-5" id="lastActionText"></p>
+        </div>
+
+        <div class="mt-10">
+          <h2>Scoreboard</h2>
+          <div class="scroll">
+            <table class="scoreboard-table">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Total Points</th>
+                </tr>
+              </thead>
+              <tbody id="scoreboardBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="mt-10">
-        <div class="flex-between">
-          <span class="small">Scoring: Inner=2, Outer=3, Triple=4, Double=5, Bull=6, Miss=0</span>
-        </div>
-        <div class="grid-targets" id="targetButtons"></div>
-        <div class="grid-mults mt-5">
-          <button class="btn secondary small" data-mult="1">Inner</button>
-          <button class="btn secondary small" data-mult="1">Outer</button>
-          <button class="btn secondary small" data-mult="2">Double</button>
-          <button class="btn secondary small" data-mult="3">Triple</button>
-          <button class="btn secondary small" data-mult="3">Bull</button>
-          <button class="btn secondary small" id="missBtn">Miss</button>
-        </div>
-        <div class="flex mt-5">
-          <button id="undoBtn" class="btn secondary small">Undo</button>
-          <button id="finishGameBtn" class="btn small">Finish Game</button>
-        </div>
-        <p class="small mt-5" id="lastActionText"></p>
+    <!-- Right: Calendar + previous games -->
+    <section>
+      <h2>Game calendar & history</h2>
+      <label class="small" for="gameDate">Game date</label>
+      <input type="date" id="gameDate" style="margin-top:3px; padding:4px 6px; border-radius:4px; border:1px solid #4b5563; background:#020617; color:#e5e7eb; width:100%;">
+      <p class="small mt-5">
+        The selected date will be saved with the game when you confirm the final scoreboard.
+      </p>
+
+      <h3 class="mt-10" style="font-size:14px; border-bottom:1px solid #374151; padding-bottom:3px;">Previous games</h3>
+      <div id="gamesList" class="calendar-list small"></div>
+    </section>
+  </main>
+
+  <!-- Leaderboard modal -->
+  <div id="leaderboardModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="flex-between">
+        <h2>Leaderboard</h2>
+        <button class="btn secondary small" id="closeLeaderboardBtn">Close</button>
       </div>
-
-      <div class="mt-10">
-        <h2>Scoreboard</h2>
-        <div class="scroll">
-          <table class="scoreboard-table">
-            <thead>
-              <tr>
-                <th>Player</th>
-                <th>Total Points</th>
-              </tr>
-            </thead>
-            <tbody id="scoreboardBody"></tbody>
-          </table>
-        </div>
+      <p class="small mt-5">Ranked by Elo rating. Stored locally in your browser.</p>
+      <div class="scroll mt-5">
+        <table class="scoreboard-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Elo</th>
+              <th>W</th>
+              <th>L</th>
+              <th>Win %</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
       </div>
-    </div>
-  </section>
-
-  <!-- Right: Calendar + previous games -->
-  <section>
-    <h2>Game calendar & history</h2>
-    <label class="small" for="gameDate">Game date</label>
-    <input type="date" id="gameDate" style="margin-top:3px; padding:4px 6px; border-radius:4px; border:1px solid #4b5563; background:#020617; color:#e5e7eb; width:100%;">
-
-    <p class="small mt-5">
-      The selected date will be saved with the game when you confirm the final scoreboard.
-    </p>
-
-    <h3 class="mt-10" style="font-size:14px; border-bottom:1px solid #374151; padding-bottom:3px;">Previous games</h3>
-    <div id="gamesList" class="calendar-list small"></div>
-  </section>
-</main>
-
-<!-- Leaderboard modal -->
-<div id="leaderboardModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="flex-between">
-      <h2>Leaderboard</h2>
-      <button class="btn secondary small" id="closeLeaderboardBtn">Close</button>
-    </div>
-    <p class="small mt-5">Ranked by Elo rating. Stored locally in your browser.</p>
-    <div class="scroll mt-5">
-      <table class="scoreboard-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Player</th>
-            <th>Elo</th>
-            <th>W</th>
-            <th>L</th>
-            <th>Win %</th>
-          </tr>
-        </thead>
-        <tbody id="leaderboardBody"></tbody>
-      </table>
     </div>
   </div>
-</div>
 
-<!-- Quarter break modal -->
-<div id="quarterModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="flex-between">
-      <h2 id="quarterModalTitle">End of Q1</h2>
-      <button class="btn secondary small" id="closeQuarterBtn">Continue</button>
-    </div>
-    <p class="small mt-5">
-      Running totals after this quarter. ⭐ marks Quarter MVP(s).
-    </p>
-    <div class="mt-5 scroll">
-      <table class="scoreboard-table">
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Total Points</th>
-          </tr>
-        </thead>
-        <tbody id="quarterScoreboardBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Final scoreboard modal -->
-<div id="finalModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="flex-between">
-      <h2>Final scoreboard</h2>
-      <button class="btn secondary small" id="cancelFinalBtn">Back</button>
-    </div>
-    <p class="small mt-5">
-      Review scores before submitting. When you confirm, the game will be saved and the leaderboard updated.
-    </p>
-    <div class="mt-5 scroll">
-      <table class="scoreboard-table">
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Total Points</th>
-          </tr>
-        </thead>
-        <tbody id="finalScoreboardBody"></tbody>
-      </table>
-    </div>
-    <div class="mt-10 flex-between">
-      <div class="small">
-        <span>Date: </span><span id="finalGameDateText"></span>
+  <!-- Quarter break modal -->
+  <div id="quarterModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="flex-between">
+        <h2 id="quarterModalTitle">End of Q1</h2>
+        <button class="btn secondary small" id="closeQuarterBtn">Continue</button>
       </div>
-      <button class="btn" id="confirmFinalBtn">Confirm & Save Game</button>
+      <p class="small mt-5">
+        Running totals after this quarter. ⭐ marks Quarter MVP(s).
+      </p>
+      <div class="mt-5 scroll">
+        <table class="scoreboard-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Total Points</th>
+            </tr>
+          </thead>
+          <tbody id="quarterScoreboardBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  // --- Local storage keys ---
-  const LS_PLAYERS_KEY = 'basketballDartsPlayers';
-  const LS_GAMES_KEY = 'basketballDartsGames';
+  <!-- Final scoreboard modal -->
+  <div id="finalModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="flex-between">
+        <h2>Final scoreboard</h2>
+        <button class="btn secondary small" id="cancelFinalBtn">Back</button>
+      </div>
+      <p class="small mt-5">
+        Review scores before submitting. When you confirm, the game will be saved and the leaderboard updated.
+      </p>
+      <div class="mt-5 scroll">
+        <table class="scoreboard-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Total Points</th>
+            </tr>
+          </thead>
+          <tbody id="finalScoreboardBody"></tbody>
+        </table>
+      </div>
+      <div class="mt-10 flex-between">
+        <div class="small">
+          <span>Date: </span><span id="finalGameDateText"></span>
+        </div>
+        <button class="btn" id="confirmFinalBtn">Confirm & Save Game</button>
+      </div>
+    </div>
+  </div>
 
-  // --- State ---
-  let players = []; // { name, score }
-  let currentPlayerIndex = 0;
+  <script>
+    // --- Local storage keys ---
+    const LS_PLAYERS_KEY = 'basketballDartsPlayers';
+    const LS_GAMES_KEY = 'basketballDartsGames';
 
-  let quarterNumber = 1;     // 1–4
-  let possessionNumber = 1;  // 1–6 per quarter
-  let shotNumber = 1;        // 1–3 per possession
+    // --- State ---
+    let players = []; // { name, score }
+    let currentPlayerIndex = 0;
+    let quarterNumber = 1;     // 1–4
+    let possessionNumber = 1;  // 1–6 per quarter
+    let shotNumber = 1;        // 1–3 per possession
+    let selectedTarget = null; // { label, isBull }
+    let historyStack = [];     // undo stack + player log source
+    let leaderboard = {}; // name -> { wins, losses, elo }
+    let games = [];       // { date, scores: [{name, score}], winners: [] }
+    // quarterStats[quarter][playerIndex] = { points, possessionScores[1..6] }
+    let quarterStats = [];
 
-  let selectedTarget = null; // { label, isBull }
-  let historyStack = [];     // undo stack
+    // --- DOM elements ---
+    const playerInputsDiv = document.getElementById('playerInputs');
+    const addPlayerInputBtn = document.getElementById('addPlayerInputBtn');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const gameArea = document.getElementById('gameArea');
+    const quarterDisplay = document.getElementById('quarterDisplay');
+    const possessionDisplay = document.getElementById('possessionDisplay');
+    const shotDisplay = document.getElementById('shotDisplay');
+    const currentPlayerNameSpan = document.getElementById('currentPlayerName');
+    const playerLogList = document.getElementById('playerLogList');
+    const targetButtonsDiv = document.getElementById('targetButtons');
+    const scoreboardBody = document.getElementById('scoreboardBody');
+    const lastActionText = document.getElementById('lastActionText');
+    const undoBtn = document.getElementById('undoBtn');
+    const missBtn = document.getElementById('missBtn');
+    const finishGameBtn = document.getElementById('finishGameBtn');
+    const newGameBtn = document.getElementById('newGameBtn');
+    const gameDateInput = document.getElementById('gameDate');
+    const gamesListDiv = document.getElementById('gamesList');
+    const leaderboardBtn = document.getElementById('leaderboardBtn');
+    const leaderboardModal = document.getElementById('leaderboardModal');
+    const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
+    const leaderboardBody = document.getElementById('leaderboardBody');
+    const quarterModal = document.getElementById('quarterModal');
+    const quarterModalTitle = document.getElementById('quarterModalTitle');
+    const quarterScoreboardBody = document.getElementById('quarterScoreboardBody');
+    const closeQuarterBtn = document.getElementById('closeQuarterBtn');
+    const finalModal = document.getElementById('finalModal');
+    const finalScoreboardBody = document.getElementById('finalScoreboardBody');
+    const finalGameDateText = document.getElementById('finalGameDateText');
+    const cancelFinalBtn = document.getElementById('cancelFinalBtn');
+    const confirmFinalBtn = document.getElementById('confirmFinalBtn');
 
-  let leaderboard = {}; // name -> { wins, losses, elo }
-  let games = [];       // { date, scores: [{name, score}], winners: [] }
-
-  // quarterStats[quarter][playerIndex] = { points, possessionScores[1..6] }
-  let quarterStats = [];
-
-  // --- DOM elements ---
-  const playerInputsDiv = document.getElementById('playerInputs');
-  const addPlayerInputBtn = document.getElementById('addPlayerInputBtn');
-  const startGameBtn = document.getElementById('startGameBtn');
-  const gameArea = document.getElementById('gameArea');
-
-  const quarterDisplay = document.getElementById('quarterDisplay');
-  const possessionDisplay = document.getElementById('possessionDisplay');
-  const shotDisplay = document.getElementById('shotDisplay');
-  const currentPlayerNameSpan = document.getElementById('currentPlayerName');
-
-  const targetButtonsDiv = document.getElementById('targetButtons');
-  const scoreboardBody = document.getElementById('scoreboardBody');
-  const lastActionText = document.getElementById('lastActionText');
-  const undoBtn = document.getElementById('undoBtn');
-  const missBtn = document.getElementById('missBtn');
-  const finishGameBtn = document.getElementById('finishGameBtn');
-  const newGameBtn = document.getElementById('newGameBtn');
-  const gameDateInput = document.getElementById('gameDate');
-  const gamesListDiv = document.getElementById('gamesList');
-
-  const leaderboardBtn = document.getElementById('leaderboardBtn');
-  const leaderboardModal = document.getElementById('leaderboardModal');
-  const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
-  const leaderboardBody = document.getElementById('leaderboardBody');
-
-  const quarterModal = document.getElementById('quarterModal');
-  const quarterModalTitle = document.getElementById('quarterModalTitle');
-  const quarterScoreboardBody = document.getElementById('quarterScoreboardBody');
-  const closeQuarterBtn = document.getElementById('closeQuarterBtn');
-
-  const finalModal = document.getElementById('finalModal');
-  const finalScoreboardBody = document.getElementById('finalScoreboardBody');
-  const finalGameDateText = document.getElementById('finalGameDateText');
-  const cancelFinalBtn = document.getElementById('cancelFinalBtn');
-  const confirmFinalBtn = document.getElementById('confirmFinalBtn');
-
-  // --- Local storage ---
-  function loadFromLocalStorage() {
-    try {
-      const storedPlayers = JSON.parse(localStorage.getItem(LS_PLAYERS_KEY) || '{}');
-      const storedGames = JSON.parse(localStorage.getItem(LS_GAMES_KEY) || '[]');
-      leaderboard = storedPlayers;
-      games = storedGames;
-    } catch (e) {
-      leaderboard = {};
-      games = [];
-    }
-  }
-
-  function saveToLocalStorage() {
-    localStorage.setItem(LS_PLAYERS_KEY, JSON.stringify(leaderboard));
-    localStorage.setItem(LS_GAMES_KEY, JSON.stringify(games));
-  }
-
-  // --- Player inputs UI ---
-  function addPlayerInput(value = '') {
-    const row = document.createElement('div');
-    row.className = 'player-input-row';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.placeholder = 'Player name';
-    input.value = value;
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'btn secondary small';
-    removeBtn.textContent = 'X';
-    removeBtn.title = 'Remove player';
-    removeBtn.onclick = () => row.remove();
-    row.appendChild(input);
-    row.appendChild(removeBtn);
-    playerInputsDiv.appendChild(row);
-  }
-
-  function getPlayerNamesFromInputs() {
-    const inputs = playerInputsDiv.querySelectorAll('input');
-    const names = [];
-    inputs.forEach(inp => {
-      const name = inp.value.trim();
-      if (name) names.push(name);
-    });
-    return names;
-  }
-
-  // --- Game setup ---
-  function resetGameState() {
-    players = [];
-    currentPlayerIndex = 0;
-    quarterNumber = 1;
-    possessionNumber = 1;
-    shotNumber = 1;
-    selectedTarget = null;
-    historyStack = [];
-    quarterStats = [];
-    quarterDisplay.textContent = quarterNumber;
-    possessionDisplay.textContent = possessionNumber;
-    shotDisplay.textContent = shotNumber;
-    lastActionText.textContent = '';
-  }
-
-  function initQuarterStats() {
-    quarterStats = [];
-    for (let q = 1; q <= 4; q++) {
-      quarterStats[q] = [];
-      for (let i = 0; i < players.length; i++) {
-        quarterStats[q][i] = {
-          points: 0,
-          possessionScores: Array(7).fill(0) // 1..6
-        };
+    // --- Local storage ---
+    function loadFromLocalStorage() {
+      try {
+        const storedPlayers = JSON.parse(localStorage.getItem(LS_PLAYERS_KEY) || '{}');
+        const storedGames = JSON.parse(localStorage.getItem(LS_GAMES_KEY) || '[]');
+        leaderboard = storedPlayers;
+        games = storedGames;
+      } catch (e) {
+        leaderboard = {};
+        games = [];
       }
     }
-  }
 
-  function startGame() {
-    const names = getPlayerNamesFromInputs();
-    if (names.length < 2) {
-      alert('Enter at least two player names.');
-      return;
+    function saveToLocalStorage() {
+      localStorage.setItem(LS_PLAYERS_KEY, JSON.stringify(leaderboard));
+      localStorage.setItem(LS_GAMES_KEY, JSON.stringify(games));
     }
-    resetGameState();
-    players = names.map(name => ({ name, score: 0 }));
-    initQuarterStats();
-    currentPlayerIndex = 0;
-    updateScoreboard();
-    updateCurrentPlayerDisplay();
-    gameArea.style.display = 'block';
-  }
 
-  function updateCurrentPlayerDisplay() {
-    if (players.length === 0) {
-      currentPlayerNameSpan.textContent = '-';
-    } else {
-      currentPlayerNameSpan.textContent = players[currentPlayerIndex].name;
+    // --- Player inputs UI ---
+    function addPlayerInput(value = '') {
+      const row = document.createElement('div');
+      row.className = 'player-input-row';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'Player name';
+      input.value = value;
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'btn secondary small';
+      removeBtn.textContent = 'X';
+      removeBtn.title = 'Remove player';
+      removeBtn.onclick = () => row.remove();
+      row.appendChild(input);
+      row.appendChild(removeBtn);
+      playerInputsDiv.appendChild(row);
     }
-    quarterDisplay.textContent = quarterNumber;
-    possessionDisplay.textContent = possessionNumber;
-    shotDisplay.textContent = shotNumber;
-  }
 
-  function updateScoreboard() {
-    scoreboardBody.innerHTML = '';
-    players.forEach(p => {
-      const tr = document.createElement('tr');
-      const tdName = document.createElement('td');
-      const tdScore = document.createElement('td');
-      tdName.textContent = p.name;
-      tdScore.textContent = p.score;
-      tr.appendChild(tdName);
-      tr.appendChild(tdScore);
-      scoreboardBody.appendChild(tr);
-    });
-  }
-
-  // --- Targets + multipliers ---
-  function buildTargetButtons() {
-    targetButtonsDiv.innerHTML = '';
-    for (let i = 1; i <= 20; i++) {
-      const btn = document.createElement('button');
-      btn.className = 'btn secondary small';
-      btn.textContent = i;
-      btn.dataset.value = i;
-      btn.onclick = () => selectTarget(i.toString(), false);
-      targetButtonsDiv.appendChild(btn);
+    function getPlayerNamesFromInputs() {
+      const inputs = playerInputsDiv.querySelectorAll('input');
+      const names = [];
+      inputs.forEach(inp => {
+        const name = inp.value.trim();
+        if (name) names.push(name);
+      });
+      return names;
     }
-    const bullBtn = document.createElement('button');
-    bullBtn.className = 'btn secondary small';
-    bullBtn.textContent = 'Bull';
-    bullBtn.dataset.value = 'bull';
-    bullBtn.onclick = () => selectTarget('Bull', true);
-    targetButtonsDiv.appendChild(bullBtn);
-  }
 
-  function selectTarget(label, isBull) {
-    selectedTarget = { label, isBull };
-    lastActionText.textContent = `Selected target: ${label}. Now choose Single/Double/Triple or Miss.`;
-  }
+    // --- Player Log UI ---
+    function renderPlayerLog() {
+      if (historyStack.length === 0) {
+        playerLogList.textContent = 'No throws recorded yet.';
+        return;
+      }
 
-  // --- Scoring (NBA-style) ---
-  function getPointsForShot(multiplier, isBull) {
-    if (isBull) {
-      return 5; // Bull always 5
+      playerLogList.innerHTML = '';
+      [...historyStack].reverse().forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'player-log-entry';
+        const playerName = players[entry.playerIndex] ? players[entry.playerIndex].name : 'Player';
+        row.innerHTML = `<strong>${playerName}</strong> <span class="tag">Q${entry.quarter} P${entry.possession} S${entry.shot}</span> ${entry.description}`;
+        playerLogList.appendChild(row);
+      });
     }
-    if (multiplier === 1) return 2;
-    if (multiplier === 2) return 3;
-    if (multiplier === 3) return 4;
-    return 0;
-  }
 
-  function applyThrow(multiplier) {
-    if (multiplier === 0) {
-      recordThrow(0, 'Miss');
-      advanceShot();
-      return;
-    }
-    if (!selectedTarget) {
-      alert('Select a target (1–20 or Bull) first.');
-      return;
-    }
-    const isBull = selectedTarget.isBull;
-    const points = getPointsForShot(multiplier, isBull);
-    const desc = isBull
-      ? `Bull = ${points}`
-      : `${selectedTarget.label} – ${multiplier === 1 ? 'Single' : multiplier === 2 ? 'Double' : 'Triple'} = ${points}`;
-
-    players[currentPlayerIndex].score += points;
-
-    // Update quarter stats
-    const qStats = quarterStats[quarterNumber][currentPlayerIndex];
-    qStats.points += points;
-    qStats.possessionScores[possessionNumber] += points;
-
-    recordThrow(points, desc);
-    updateScoreboard();
-    selectedTarget = null;
-    advanceShot();
-  }
-
-  function recordThrow(points, description) {
-    historyStack.push({
-      playerIndex: currentPlayerIndex,
-      points,
-      quarter: quarterNumber,
-      possession: possessionNumber,
-      shot: shotNumber,
-      description
-    });
-    lastActionText.textContent = `Last: ${players[currentPlayerIndex].name} – ${description}`;
-  }
-
-  // --- Turn flow: shot → player → possession → quarter ---
-  function advanceShot() {
-    if (shotNumber < 3) {
-      shotNumber++;
-    } else {
-      // End of this player's possession
+    // --- Game setup ---
+    function resetGameState() {
+      players = [];
+      currentPlayerIndex = 0;
+      quarterNumber = 1;
+      possessionNumber = 1;
       shotNumber = 1;
-      currentPlayerIndex++;
-      if (currentPlayerIndex >= players.length) {
-        // All players finished this possession
-        currentPlayerIndex = 0;
-        possessionNumber++;
-        if (possessionNumber > 6) {
-          // End of quarter
-          handleEndOfQuarter();
-          return;
+      selectedTarget = null;
+      historyStack = [];
+      quarterStats = [];
+      quarterDisplay.textContent = quarterNumber;
+      possessionDisplay.textContent = possessionNumber;
+      shotDisplay.textContent = shotNumber;
+      lastActionText.textContent = '';
+      renderPlayerLog();
+    }
+
+    function initQuarterStats() {
+      quarterStats = [];
+      for (let q = 1; q <= 4; q++) {
+        quarterStats[q] = [];
+        for (let i = 0; i < players.length; i++) {
+          quarterStats[q][i] = {
+            points: 0,
+            possessionScores: Array(7).fill(0) // 1..6
+          };
         }
       }
     }
-    updateCurrentPlayerDisplay();
-  }
 
-  function handleEndOfQuarter() {
-    // Show quarter break modal for this quarter
-    const endedQuarter = quarterNumber;
-    renderQuarterModal(endedQuarter);
-
-    // Prepare next quarter or end game
-    if (quarterNumber < 4) {
-      quarterNumber++;
-      possessionNumber = 1;
-      shotNumber = 1;
+    function startGame() {
+      const names = getPlayerNamesFromInputs();
+      if (names.length < 2) {
+        alert('Enter at least two player names.');
+        return;
+      }
+      resetGameState();
+      players = names.map(name => ({ name, score: 0 }));
+      initQuarterStats();
       currentPlayerIndex = 0;
+      updateScoreboard();
       updateCurrentPlayerDisplay();
-      quarterModal.style.display = 'flex';
-    } else {
-      // End of Q4 – game naturally finished
+      renderPlayerLog();
+      gameArea.style.display = 'block';
+    }
+
+    function updateCurrentPlayerDisplay() {
+      if (players.length === 0) {
+        currentPlayerNameSpan.textContent = '-';
+      } else {
+        currentPlayerNameSpan.textContent = players[currentPlayerIndex].name;
+      }
+      quarterDisplay.textContent = quarterNumber;
+      possessionDisplay.textContent = possessionNumber;
+      shotDisplay.textContent = shotNumber;
+    }
+
+    function updateScoreboard() {
+      scoreboardBody.innerHTML = '';
+      players.forEach(p => {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        const tdScore = document.createElement('td');
+        tdName.textContent = p.name;
+        tdScore.textContent = p.score;
+        tr.appendChild(tdName);
+        tr.appendChild(tdScore);
+        scoreboardBody.appendChild(tr);
+      });
+    }
+
+    // --- Targets + multipliers ---
+    function buildTargetButtons() {
+      targetButtonsDiv.innerHTML = '';
+      for (let i = 1; i <= 20; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'btn secondary small';
+        btn.textContent = i;
+        btn.dataset.value = i;
+        btn.onclick = () => selectTarget(i.toString(), false);
+        targetButtonsDiv.appendChild(btn);
+      }
+      const bullBtn = document.createElement('button');
+      bullBtn.className = 'btn secondary small';
+      bullBtn.textContent = 'Bull';
+      bullBtn.dataset.value = 'bull';
+      bullBtn.onclick = () => selectTarget('Bull', true);
+      targetButtonsDiv.appendChild(bullBtn);
+    }
+
+    function selectTarget(label, isBull) {
+      selectedTarget = { label, isBull };
+      lastActionText.textContent = `Selected target: ${label}. Now choose Single/Double/Triple or Miss.`;
+    }
+
+    // --- Scoring (NBA-style) ---
+    function getPointsForShot(multiplier, isBull) {
+      if (isBull) {
+        return 5; // Bull always 5
+      }
+      if (multiplier === 1) return 2;
+      if (multiplier === 2) return 3;
+      if (multiplier === 3) return 4;
+      return 0;
+    }
+
+    function applyThrow(multiplier) {
+      if (multiplier === 0) {
+        recordThrow(0, 'Miss');
+        advanceShot();
+        return;
+      }
+      if (!selectedTarget) {
+        alert('Select a target (1–20 or Bull) first.');
+        return;
+      }
+      const isBull = selectedTarget.isBull;
+      const points = getPointsForShot(multiplier, isBull);
+      const desc = isBull
+        ? `Bull = ${points}`
+        : `${selectedTarget.label} – ${multiplier === 1 ? 'Single' : multiplier === 2 ? 'Double' : 'Triple'} = ${points}`;
+
+      players[currentPlayerIndex].score += points;
+
+      // Update quarter stats
+      const qStats = quarterStats[quarterNumber][currentPlayerIndex];
+      qStats.points += points;
+      qStats.possessionScores[possessionNumber] += points;
+
+      recordThrow(points, desc);
+      updateScoreboard();
+      selectedTarget = null;
+      advanceShot();
+    }
+
+    function recordThrow(points, description) {
+      historyStack.push({
+        playerIndex: currentPlayerIndex,
+        points,
+        quarter: quarterNumber,
+        possession: possessionNumber,
+        shot: shotNumber,
+        description
+      });
+      lastActionText.textContent = `Last: ${players[currentPlayerIndex].name} – ${description}`;
+      renderPlayerLog();
+    }
+
+    // --- Turn flow: shot → player → possession → quarter ---
+    function advanceShot() {
+      if (shotNumber < 3) {
+        shotNumber++;
+      } else {
+        // End of this player's possession
+        shotNumber = 1;
+        currentPlayerIndex++;
+        if (currentPlayerIndex >= players.length) {
+          // All players finished this possession
+          currentPlayerIndex = 0;
+          possessionNumber++;
+          if (possessionNumber > 6) {
+            // End of quarter
+            handleEndOfQuarter();
+            return;
+          }
+        }
+      }
       updateCurrentPlayerDisplay();
-      openFinalModal();
-    }
-  }
-
-  // --- Undo ---
-  function undoLast() {
-    const last = historyStack.pop();
-    if (!last) {
-      lastActionText.textContent = 'Nothing to undo.';
-      return;
-    }
-    // Restore scores
-    players[last.playerIndex].score -= last.points;
-
-    // Restore quarter stats
-    const qStats = quarterStats[last.quarter][last.playerIndex];
-    qStats.points -= last.points;
-    qStats.possessionScores[last.possession] -= last.points;
-
-    // Restore indices
-    quarterNumber = last.quarter;
-    possessionNumber = last.possession;
-    shotNumber = last.shot;
-    currentPlayerIndex = last.playerIndex;
-
-    updateScoreboard();
-    updateCurrentPlayerDisplay();
-    lastActionText.textContent = `Undid: ${players[last.playerIndex].name} – ${last.description}`;
-  }
-
-  // --- Quarter MVP + modal ---
-  function computeQuarterMVPs(q) {
-    const stats = quarterStats[q];
-    if (!stats) return [];
-
-    let bestScore = -Infinity;
-    const mvpScores = [];
-
-    for (let i = 0; i < players.length; i++) {
-      const s = stats[i];
-      const quarterPoints = s.points;
-      const bestPossession = Math.max(...s.possessionScores.slice(1)); // 1..6
-      const mvpScore = quarterPoints * 0.7 + bestPossession * 0.3;
-      mvpScores[i] = mvpScore;
-      if (mvpScore > bestScore) bestScore = mvpScore;
     }
 
-    const mvps = [];
-    for (let i = 0; i < players.length; i++) {
-      if (mvpScores[i] === bestScore && bestScore > -Infinity) {
-        mvps.push(i);
+    function handleEndOfQuarter() {
+      // Show quarter break modal for this quarter
+      const endedQuarter = quarterNumber;
+      renderQuarterModal(endedQuarter);
+
+      // Prepare next quarter or end game
+      if (quarterNumber < 4) {
+        quarterNumber++;
+        possessionNumber = 1;
+        shotNumber = 1;
+        currentPlayerIndex = 0;
+        updateCurrentPlayerDisplay();
+        quarterModal.style.display = 'flex';
+      } else {
+        // End of Q4 – game naturally finished
+        updateCurrentPlayerDisplay();
+        openFinalModal();
       }
     }
-    return mvps;
-  }
 
-  function renderQuarterModal(q) {
-    quarterModalTitle.textContent = `End of Q${q}`;
-    quarterScoreboardBody.innerHTML = '';
-
-    const mvpIndices = computeQuarterMVPs(q);
-
-    players.forEach((p, idx) => {
-      const tr = document.createElement('tr');
-      const tdName = document.createElement('td');
-      const tdScore = document.createElement('td');
-
-      tdName.textContent = p.name;
-      tdScore.textContent = p.score;
-
-      if (mvpIndices.includes(idx)) {
-        const starSpan = document.createElement('span');
-        starSpan.textContent = '⭐';
-        starSpan.className = 'star';
-        tdName.appendChild(starSpan);
+    // --- Undo ---
+    function undoLast() {
+      const last = historyStack.pop();
+      if (!last) {
+        lastActionText.textContent = 'Nothing to undo.';
+        return;
       }
 
-      tr.appendChild(tdName);
-      tr.appendChild(tdScore);
-      quarterScoreboardBody.appendChild(tr);
-    });
-  }
+      // Restore scores
+      players[last.playerIndex].score -= last.points;
 
-  // --- Final scoreboard modal ---
-  function openFinalModal() {
-    if (players.length === 0) return;
-    finalScoreboardBody.innerHTML = '';
-    players.forEach(p => {
-      const tr = document.createElement('tr');
-      const tdName = document.createElement('td');
-      const tdScore = document.createElement('td');
-      tdName.textContent = p.name;
-      tdScore.textContent = p.score;
-      tr.appendChild(tdName);
-      tr.appendChild(tdScore);
-      finalScoreboardBody.appendChild(tr);
-    });
-    const dateVal = gameDateInput.value || '(no date selected)';
-    finalGameDateText.textContent = dateVal;
-    finalModal.style.display = 'flex';
-  }
+      // Restore quarter stats
+      const qStats = quarterStats[last.quarter][last.playerIndex];
+      qStats.points -= last.points;
+      qStats.possessionScores[last.possession] -= last.points;
 
-  function closeFinalModal() {
-    finalModal.style.display = 'none';
-  }
+      // Restore indices
+      quarterNumber = last.quarter;
+      possessionNumber = last.possession;
+      shotNumber = last.shot;
+      currentPlayerIndex = last.playerIndex;
 
-  // --- Elo + leaderboard ---
-  function ensurePlayerInLeaderboard(name) {
-    if (!leaderboard[name]) {
-      leaderboard[name] = {
-        wins: 0,
-        losses: 0,
-        elo: 1000
-      };
+      updateScoreboard();
+      updateCurrentPlayerDisplay();
+      renderPlayerLog();
+      lastActionText.textContent = `Undid: ${players[last.playerIndex].name} – ${last.description}`;
     }
-  }
 
-  function updateEloForGame(winnerNames, allPlayers) {
-    const K = 32;
-    const losers = allPlayers.filter(p => !winnerNames.includes(p.name));
-    winnerNames.forEach(wName => ensurePlayerInLeaderboard(wName));
-    losers.forEach(l => ensurePlayerInLeaderboard(l.name));
+    // --- Quarter MVP + modal ---
+    function computeQuarterMVPs(q) {
+      const stats = quarterStats[q];
+      if (!stats) return [];
+      let bestScore = -Infinity;
+      const mvpScores = [];
+      for (let i = 0; i < players.length; i++) {
+        const s = stats[i];
+        const quarterPoints = s.points;
+        const bestPossession = Math.max(...s.possessionScores.slice(1)); // 1..6
+        const mvpScore = quarterPoints * 0.7 + bestPossession * 0.3;
+        mvpScores[i] = mvpScore;
+        if (mvpScore > bestScore) bestScore = mvpScore;
+      }
+      const mvps = [];
+      for (let i = 0; i < players.length; i++) {
+        if (mvpScores[i] === bestScore && bestScore > -Infinity) {
+          mvps.push(i);
+        }
+      }
+      return mvps;
+    }
 
-    winnerNames.forEach(wName => {
+    function renderQuarterModal(q) {
+      quarterModalTitle.textContent = `End of Q${q}`;
+      quarterScoreboardBody.innerHTML = '';
+      const mvpIndices = computeQuarterMVPs(q);
+      players.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        const tdScore = document.createElement('td');
+        tdName.textContent = p.name;
+        tdScore.textContent = p.score;
+        if (mvpIndices.includes(idx)) {
+          const starSpan = document.createElement('span');
+          starSpan.textContent = '⭐';
+          starSpan.className = 'star';
+          tdName.appendChild(starSpan);
+        }
+        tr.appendChild(tdName);
+        tr.appendChild(tdScore);
+        quarterScoreboardBody.appendChild(tr);
+      });
+    }
+
+    // --- Final scoreboard modal ---
+    function openFinalModal() {
+      if (players.length === 0) return;
+      finalScoreboardBody.innerHTML = '';
+      players.forEach(p => {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        const tdScore = document.createElement('td');
+        tdName.textContent = p.name;
+        tdScore.textContent = p.score;
+        tr.appendChild(tdName);
+        tr.appendChild(tdScore);
+        finalScoreboardBody.appendChild(tr);
+      });
+      const dateVal = gameDateInput.value || '(no date selected)';
+      finalGameDateText.textContent = dateVal;
+      finalModal.style.display = 'flex';
+    }
+
+    function closeFinalModal() {
+      finalModal.style.display = 'none';
+    }
+
+    // --- Elo + leaderboard ---
+    function ensurePlayerInLeaderboard(name) {
+      if (!leaderboard[name]) {
+        leaderboard[name] = {
+          wins: 0,
+          losses: 0,
+          elo: 1000
+        };
+      }
+    }
+
+    function updateEloForGame(winnerNames, allPlayers) {
+      const K = 32;
+      const losers = allPlayers.filter(p => !winnerNames.includes(p.name));
+      winnerNames.forEach(wName => ensurePlayerInLeaderboard(wName));
+      losers.forEach(l => ensurePlayerInLeaderboard(l.name));
+
+      winnerNames.forEach(wName => {
+        losers.forEach(l => {
+          const w = leaderboard[wName];
+          const lo = leaderboard[l.name];
+          const expectedW = 1 / (1 + Math.pow(10, (lo.elo - w.elo) / 400));
+          const expectedL = 1 / (1 + Math.pow(10, (w.elo - lo.elo) / 400));
+          w.elo = Math.round(w.elo + K * (1 - expectedW));
+          lo.elo = Math.round(lo.elo + K * (0 - expectedL));
+        });
+      });
+
+      winnerNames.forEach(wName => {
+        leaderboard[wName].wins += 1;
+      });
       losers.forEach(l => {
-        const w = leaderboard[wName];
-        const lo = leaderboard[l.name];
-        const expectedW = 1 / (1 + Math.pow(10, (lo.elo - w.elo) / 400));
-        const expectedL = 1 / (1 + Math.pow(10, (w.elo - lo.elo) / 400));
-        w.elo = Math.round(w.elo + K * (1 - expectedW));
-        lo.elo = Math.round(lo.elo + K * (0 - expectedL));
+        leaderboard[l.name].losses += 1;
+      });
+    }
+
+    function saveGameFromFinal() {
+      if (players.length === 0) return;
+      let maxScore = Math.max(...players.map(p => p.score));
+      const winnerNames = players.filter(p => p.score === maxScore).map(p => p.name);
+      updateEloForGame(winnerNames, players);
+
+      const gameRecord = {
+        date: gameDateInput.value || null,
+        scores: players.map(p => ({ name: p.name, score: p.score })),
+        winners: winnerNames
+      };
+      games.push(gameRecord);
+      saveToLocalStorage();
+      renderGamesList();
+      closeFinalModal();
+      alert(`Game saved. Winner(s): ${winnerNames.join(', ')}`);
+    }
+
+    function renderLeaderboard() {
+      const entries = Object.entries(leaderboard).map(([name, data]) => {
+        const total = data.wins + data.losses;
+        const winPct = total > 0 ? (data.wins / total) * 100 : 0;
+        return {
+          name,
+          elo: data.elo,
+          wins: data.wins,
+          losses: data.losses,
+          winPct
+        };
+      });
+
+      entries.sort((a, b) => b.elo - a.elo);
+      leaderboardBody.innerHTML = '';
+
+      entries.forEach((e, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'leaderboard-row';
+        const tdRank = document.createElement('td');
+        const tdName = document.createElement('td');
+        const tdElo = document.createElement('td');
+        const tdW = document.createElement('td');
+        const tdL = document.createElement('td');
+        const tdPct = document.createElement('td');
+
+        tdRank.textContent = idx + 1;
+        tdName.textContent = e.name;
+        tdElo.textContent = e.elo;
+        tdW.textContent = e.wins;
+        tdL.textContent = e.losses;
+        tdPct.textContent = e.winPct.toFixed(1) + '%';
+
+        tr.appendChild(tdRank);
+        tr.appendChild(tdName);
+        tr.appendChild(tdElo);
+        tr.appendChild(tdW);
+        tr.appendChild(tdL);
+        tr.appendChild(tdPct);
+        leaderboardBody.appendChild(tr);
+      });
+    }
+
+    function openLeaderboard() {
+      renderLeaderboard();
+      leaderboardModal.style.display = 'flex';
+    }
+
+    function closeLeaderboard() {
+      leaderboardModal.style.display = 'none';
+    }
+
+    // --- Games list / calendar ---
+    function renderGamesList() {
+      gamesListDiv.innerHTML = '';
+      if (games.length === 0) {
+        gamesListDiv.textContent = 'No games saved yet.';
+        return;
+      }
+
+      const sorted = [...games].sort((a, b) => {
+        const da = a.date || '';
+        const db = b.date || '';
+        return db.localeCompare(da);
+      });
+
+      sorted.forEach((g, idx) => {
+        const div = document.createElement('div');
+        div.className = 'calendar-item';
+        const dateText = g.date || '(no date)';
+        const winnersText = g.winners.join(', ');
+        const scoresText = g.scores.map(s => `${s.name} ${s.score}`).join(' | ');
+        div.innerHTML = `
+          <div><strong>${dateText}</strong> – Game #${idx + 1}</div>
+          <div>Winner(s): ${winnersText}</div>
+          <div class="small">${scoresText}</div>
+        `;
+        gamesListDiv.appendChild(div);
+      });
+    }
+
+    // --- New game (soft reset) ---
+    function newGame() {
+      if (!confirm('Start a new game? Current game progress will be cleared (leaderboard and history stay).')) {
+        return;
+      }
+      resetGameState();
+      updateScoreboard();
+      updateCurrentPlayerDisplay();
+      gameArea.style.display = 'none';
+    }
+
+    // --- Event listeners ---
+    addPlayerInputBtn.addEventListener('click', () => addPlayerInput());
+    startGameBtn.addEventListener('click', startGame);
+    undoBtn.addEventListener('click', undoLast);
+    missBtn.addEventListener('click', () => applyThrow(0));
+    finishGameBtn.addEventListener('click', openFinalModal);
+    newGameBtn.addEventListener('click', newGame);
+
+    document.querySelectorAll('[data-mult]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mult = parseInt(btn.dataset.mult, 10);
+        applyThrow(mult);
       });
     });
 
-    winnerNames.forEach(wName => {
-      leaderboard[wName].wins += 1;
+    leaderboardBtn.addEventListener('click', openLeaderboard);
+    closeLeaderboardBtn.addEventListener('click', closeLeaderboard);
+    leaderboardModal.addEventListener('click', (e) => {
+      if (e.target === leaderboardModal) closeLeaderboard();
     });
-    losers.forEach(l => {
-      leaderboard[l.name].losses += 1;
+
+    closeQuarterBtn.addEventListener('click', () => {
+      quarterModal.style.display = 'none';
     });
-  }
-
-  function saveGameFromFinal() {
-    if (players.length === 0) return;
-    let maxScore = Math.max(...players.map(p => p.score));
-    const winnerNames = players.filter(p => p.score === maxScore).map(p => p.name);
-
-    updateEloForGame(winnerNames, players);
-
-    const gameRecord = {
-      date: gameDateInput.value || null,
-      scores: players.map(p => ({ name: p.name, score: p.score })),
-      winners: winnerNames
-    };
-    games.push(gameRecord);
-    saveToLocalStorage();
-    renderGamesList();
-    closeFinalModal();
-    alert(`Game saved. Winner(s): ${winnerNames.join(', ')}`);
-  }
-
-  function renderLeaderboard() {
-    const entries = Object.entries(leaderboard).map(([name, data]) => {
-      const total = data.wins + data.losses;
-      const winPct = total > 0 ? (data.wins / total) * 100 : 0;
-      return {
-        name,
-        elo: data.elo,
-        wins: data.wins,
-        losses: data.losses,
-        winPct
-      };
+    quarterModal.addEventListener('click', (e) => {
+      if (e.target === quarterModal) quarterModal.style.display = 'none';
     });
-    entries.sort((a, b) => b.elo - a.elo);
 
-    leaderboardBody.innerHTML = '';
-    entries.forEach((e, idx) => {
-      const tr = document.createElement('tr');
-      tr.className = 'leaderboard-row';
-      const tdRank = document.createElement('td');
-      const tdName = document.createElement('td');
-      const tdElo = document.createElement('td');
-      const tdW = document.createElement('td');
-      const tdL = document.createElement('td');
-      const tdPct = document.createElement('td');
-      tdRank.textContent = idx + 1;
-      tdName.textContent = e.name;
-      tdElo.textContent = e.elo;
-      tdW.textContent = e.wins;
-      tdL.textContent = e.losses;
-      tdPct.textContent = e.winPct.toFixed(1) + '%';
-      tr.appendChild(tdRank);
-      tr.appendChild(tdName);
-      tr.appendChild(tdElo);
-      tr.appendChild(tdW);
-      tr.appendChild(tdL);
-      tr.appendChild(tdPct);
-      leaderboardBody.appendChild(tr);
+    cancelFinalBtn.addEventListener('click', closeFinalModal);
+    confirmFinalBtn.addEventListener('click', saveGameFromFinal);
+    finalModal.addEventListener('click', (e) => {
+      if (e.target === finalModal) closeFinalModal();
     });
-  }
 
-  function openLeaderboard() {
-    renderLeaderboard();
-    leaderboardModal.style.display = 'flex';
-  }
-
-  function closeLeaderboard() {
-    leaderboardModal.style.display = 'none';
-  }
-
-  // --- Games list / calendar ---
-  function renderGamesList() {
-    gamesListDiv.innerHTML = '';
-    if (games.length === 0) {
-      gamesListDiv.textContent = 'No games saved yet.';
-      return;
+    // --- Init ---
+    function init() {
+      loadFromLocalStorage();
+      renderGamesList();
+      buildTargetButtons();
+      addPlayerInput();
+      addPlayerInput();
+      const today = new Date().toISOString().slice(0, 10);
+      gameDateInput.value = today;
     }
-    const sorted = [...games].sort((a, b) => {
-      const da = a.date || '';
-      const db = b.date || '';
-      return db.localeCompare(da);
-    });
-    sorted.forEach((g, idx) => {
-      const div = document.createElement('div');
-      div.className = 'calendar-item';
-      const dateText = g.date || '(no date)';
-      const winnersText = g.winners.join(', ');
-      const scoresText = g.scores.map(s => `${s.name} ${s.score}`).join(' | ');
-      div.innerHTML = `
-        <div><strong>${dateText}</strong> – Game #${idx + 1}</div>
-        <div>Winner(s): ${winnersText}</div>
-        <div class="small">${scoresText}</div>
-      `;
-      gamesListDiv.appendChild(div);
-    });
-  }
 
-  // --- New game (soft reset) ---
-  function newGame() {
-    if (!confirm('Start a new game? Current game progress will be cleared (leaderboard and history stay).')) {
-      return;
-    }
-    resetGameState();
-    updateScoreboard();
-    updateCurrentPlayerDisplay();
-    gameArea.style.display = 'none';
-  }
-
-  // --- Event listeners ---
-  addPlayerInputBtn.addEventListener('click', () => addPlayerInput());
-  startGameBtn.addEventListener('click', startGame);
-  undoBtn.addEventListener('click', undoLast);
-  missBtn.addEventListener('click', () => applyThrow(0));
-  finishGameBtn.addEventListener('click', openFinalModal);
-  newGameBtn.addEventListener('click', newGame);
-
-  document.querySelectorAll('[data-mult]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mult = parseInt(btn.dataset.mult, 10);
-      applyThrow(mult);
-    });
-  });
-
-  leaderboardBtn.addEventListener('click', openLeaderboard);
-  closeLeaderboardBtn.addEventListener('click', closeLeaderboard);
-  leaderboardModal.addEventListener('click', (e) => {
-    if (e.target === leaderboardModal) closeLeaderboard();
-  });
-
-  closeQuarterBtn.addEventListener('click', () => {
-    quarterModal.style.display = 'none';
-  });
-  quarterModal.addEventListener('click', (e) => {
-    if (e.target === quarterModal) quarterModal.style.display = 'none';
-  });
-
-  cancelFinalBtn.addEventListener('click', closeFinalModal);
-  confirmFinalBtn.addEventListener('click', saveGameFromFinal);
-  finalModal.addEventListener('click', (e) => {
-    if (e.target === finalModal) closeFinalModal();
-  });
-
-  // --- Init ---
-  function init() {
-    loadFromLocalStorage();
-    renderGamesList();
-    buildTargetButtons();
-    addPlayerInput();
-    addPlayerInput();
-    const today = new Date().toISOString().slice(0, 10);
-    gameDateInput.value = today;
-  }
-
-  init();
-</script>
+    init();
+  </script>
 </body>
 </html>
