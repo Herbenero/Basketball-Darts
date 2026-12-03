@@ -204,19 +204,6 @@
       max-height: 80vh;
       overflow-y: auto;
     }
-    .league-bridge-box {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid #374151;
-    }
-    .league-bridge-box select {
-      flex: 1;
-      padding: 6px 8px;
-      border-radius: 4px;
-      border: 1px solid #4b5563;
-      background: #1f2937;
-      color: #e5e7eb;
-    }
     .calendar-list {
       max-height: 180px;
       overflow-y: auto;
@@ -407,18 +394,14 @@
       </div>
 
       <!-- League Bridge Integration -->
-      <div id="leagueButtonContainer" class="league-bridge-box">
-        <label class="small" for="targetLeagueSelect" style="display:block; margin-bottom:4px; color:#9ca3af; font-weight:bold;">
-          Select Target League:
-        </label>
-        <div class="flex" style="gap:8px;">
-          <select id="targetLeagueSelect">
-            <option value="Royal Couple">Royal Couple</option>
-            <option value="Papal 1">Papal 1</option>
-            <option value="Hellcastle Archery League">Hellcastle Archery League</option>
-          </select>
-          <button class="btn league small" id="sendToLeagueBtn">🚀 Send to League</button>
-        </div>
+      <div id="leagueButtonContainer" style="display: flex; flex-direction: column; gap: 8px; margin-top: 15px; border-top: 1px solid #374151; padding-top: 15px; text-align: left;">
+        <label style="font-size: 0.85em; color: #9ca3af; font-weight: bold;">Select Target League:</label>
+        <select id="targetLeagueSelect" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #4b5563; background: #1f2937; color: #e5e7eb;">
+          <option value="Royal Couple">Royal Couple</option>
+          <option value="Papal 1">Papal 1</option>
+          <option value="Hellcastle Archery League">Hellcastle Archery League</option>
+        </select>
+        <button class="btn league" id="sendToLeagueBtn" style="width: 100%; padding: 10px; font-weight: bold; border-radius: 8px;">🚀 Send to League Form</button>
       </div>
 
       <div class="mt-10 flex-between">
@@ -844,39 +827,38 @@
         targetLeagueSelect.value = lastLeague;
       }
 
+      // Bind Send to League Button
+      if (sendToLeagueBtn) {
+        sendToLeagueBtn.onclick = () => {
+          const chosenLeague = targetLeagueSelect ? targetLeagueSelect.value : 'Royal Couple';
+          localStorage.setItem('haalis_selected_target_league', chosenLeague);
+
+          const today = new Date().toISOString().slice(0, 10);
+          const matchDate = gameDateInput.value || today;
+          const totalPossessions = 24; // 4 quarters * 6 possessions
+
+          const leaguePayload = {
+            leagueName: chosenLeague,
+            event: 'Basketball Darts',
+            date: matchDate,
+            players: players.map(p => ({
+              name: p.name,
+              score: Number(p.score) || 0,
+              ppr: ((Number(p.score) || 0) / totalPossessions).toFixed(2)
+            }))
+          };
+
+          localStorage.setItem('haalis_pending_match', JSON.stringify(leaguePayload));
+          window.location.href = 'https://herbenero.github.io/Hellcastle-League/';
+        };
+      }
+
       finalModal.style.display = 'flex';
     }
 
     function closeFinalModal() {
       finalModal.style.display = 'none';
     }
-
-    function sendResultsToLeague() {
-  if (!Array.isArray(players) || players.length === 0) {
-    alert('No active players/scores to send to the league.');
-    return;
-  }
-
-  const chosenLeague = targetLeagueSelect ? targetLeagueSelect.value : 'Royal Couple';
-  localStorage.setItem('haalis_selected_target_league', chosenLeague);
-
-  const today = new Date().toISOString().slice(0, 10);
-  const totalPossessions = 24; // 4 quarters * 6 possessions
-
-  const leaguePayload = {
-    leagueName: chosenLeague,
-    event: 'Basketball Darts',
-    date: (gameDateInput && gameDateInput.value) || today,
-    players: players.map(p => ({
-      name: p.name,
-      score: Number(p.score) || 0,
-      ppr: ((Number(p.score) || 0) / totalPossessions).toFixed(2)
-    }))
-  };
-
-  localStorage.setItem('haalis_pending_match', JSON.stringify(leaguePayload));
-  window.location.assign('https://herbenero.github.io/Hellcastle-League/');
-}
 
     // --- Elo + leaderboard ---
     function ensurePlayerInLeaderboard(name) {
@@ -1059,7 +1041,6 @@
 
     cancelFinalBtn.addEventListener('click', closeFinalModal);
     confirmFinalBtn.addEventListener('click', saveGameFromFinal);
-    sendToLeagueBtn.addEventListener('click', sendResultsToLeague);
     finalModal.addEventListener('click', (e) => {
       if (e.target === finalModal) closeFinalModal();
     });
