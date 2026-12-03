@@ -852,28 +852,31 @@
     }
 
     function sendResultsToLeague() {
-      if (players.length === 0) return;
+  if (!Array.isArray(players) || players.length === 0) {
+    alert('No active players/scores to send to the league.');
+    return;
+  }
 
-      const chosenLeague = targetLeagueSelect.value;
-      localStorage.setItem('haalis_selected_target_league', chosenLeague);
+  const chosenLeague = targetLeagueSelect ? targetLeagueSelect.value : 'Royal Couple';
+  localStorage.setItem('haalis_selected_target_league', chosenLeague);
 
-      const today = new Date().toISOString().slice(0, 10);
-      const totalRounds = 24; // 4 quarters * 6 possessions
+  const today = new Date().toISOString().slice(0, 10);
+  const totalPossessions = 24; // 4 quarters * 6 possessions
 
-      const leaguePayload = {
-        leagueName: chosenLeague,
-        event: 'Basketball Darts',
-        date: gameDateInput.value || today,
-        players: players.map(p => ({
-          name: p.name,
-          score: p.score || 0,
-          ppr: ((p.score || 0) / totalRounds).toFixed(2)
-        }))
-      };
+  const leaguePayload = {
+    leagueName: chosenLeague,
+    event: 'Basketball Darts',
+    date: (gameDateInput && gameDateInput.value) || today,
+    players: players.map(p => ({
+      name: p.name,
+      score: Number(p.score) || 0,
+      ppr: ((Number(p.score) || 0) / totalPossessions).toFixed(2)
+    }))
+  };
 
-      localStorage.setItem('haalis_pending_match', JSON.stringify(leaguePayload));
-      window.location.href = 'https://herbenero.github.io/Hellcastle-League/';
-    }
+  localStorage.setItem('haalis_pending_match', JSON.stringify(leaguePayload));
+  window.location.assign('https://herbenero.github.io/Hellcastle-League/');
+}
 
     // --- Elo + leaderboard ---
     function ensurePlayerInLeaderboard(name) {
